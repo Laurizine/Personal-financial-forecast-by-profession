@@ -13,6 +13,7 @@ env
 *.docx
 *.ipynb
 reports
+docs
 lich_su
 Dockerfile
 docker-compose.yml
