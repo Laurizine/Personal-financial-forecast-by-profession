@@ -15,6 +15,7 @@ class CreditController:
     def __init__(self):
         self.reasoning = ReasoningManager()
         self.db = DatabaseManager()
+        self.db.export_copy()
         self.logger = logging.getLogger(__name__)
 
     # ---------------------------------------
@@ -108,6 +109,7 @@ class CreditController:
         pred_id = self.db.log_prediction(facts, result_dict, duration)
         if pred_id:
             self.db.log_fired_rules(pred_id, fired_rules)
+            self.db.export_copy()
         
         return result_dict
 

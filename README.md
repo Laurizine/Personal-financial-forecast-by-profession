@@ -26,8 +26,7 @@ Hệ thống lai (Hybrid AI) kết hợp **Luật chuyên gia (Rule-based)**, **
 │   └── settings.py              # Đường dẫn dữ liệu/mô hình
 ├── knowledge/
 │   ├── rules.py                 # Tập luật nghiệp vụ (Business Rules)
-│   ├── rule_engine.py           # Máy suy diễn (Inference Engine)
-│   └── model_structure.md       # Mô tả cấu trúc mô hình/tri thức
+│   └── rule_engine.py           # Máy suy diễn (Inference Engine)
 ├── inference/
 │   ├── bayesian_model.py        # Mô hình tính điểm (BayesianRidge)
 │   ├── model.pkl                # File mô hình đã huấn luyện
@@ -50,12 +49,10 @@ Hệ thống lai (Hybrid AI) kết hợp **Luật chuyên gia (Rule-based)**, **
 │   ├── test_rule_coverage.py
 │   └── test_rules.py
 ├── visualization/
-│   ├── causal_graph.py          # Quan hệ nhân quả
-│   └── evaluation_plots.py      # Biểu đồ đánh giá
+│   └── causal_graph.py          # Quan hệ nhân quả
 ├── reports/
-│   ├── krr_description.md
-│   ├── rule_documentation.md
-│   └── technical_report.md
+│   ├── BaoCao.docx
+│   └── Slide.pptx
 ├── Dataset/
 │   ├── simulated_data.csv
 │   └── simulated_data.ipynb
@@ -135,7 +132,7 @@ docker compose up -d --build
 ```
 - Giao diện web: `http://localhost:8501`
 - API (Swagger UI): `http://localhost:8000/docs`
-- Lịch sử tra cứu: xem và tải CSV ở tab **Lịch sử tra cứu** trên web. Docker lưu lịch sử trong volume `app-data`, không ghi vào file `credit_scoring.db` của repo.
+- Lịch sử tra cứu: xem và tải CSV ở tab **Lịch sử tra cứu** trên web. Docker lưu lịch sử trong volume `app-data`. Sau mỗi lượt tra cứu, một bản sao được xuất ra `lich_su/lich_su_tra_cuu.db` để mở bằng DB Browser for SQLite; sửa bản sao này không ảnh hưởng đến web.
 - Log: `docker compose logs -f web`
 - Dừng: `docker compose down` (dữ liệu vẫn giữ trong volume `app-data`; thêm `-v` để xóa luôn dữ liệu)
 

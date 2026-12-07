@@ -129,6 +129,8 @@ dmypy.json
 
 # file
 .DS_Store
+lich_su/
+*.db
 *.db-shm
 *.db-wal
 .trae/

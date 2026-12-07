@@ -2,6 +2,7 @@ import sqlite3
 import os
 import logging
 import json
+import threading
 from datetime import datetime
 
 # Cấu hình logging
@@ -171,6 +172,31 @@ class DatabaseManager:
             if conn:
                 conn.close()
 
+    def export_copy(self):
+        """Chép database ra HISTORY_EXPORT_DIR để mở được từ máy chủ.
+
+        Xuất bản sao thay vì gắn thẳng thư mục vào container, vì SQLite ở chế độ WAL
+        không an toàn khi container và chương trình trên máy chủ cùng mở một file.
+        """
+        folder = os.environ.get("HISTORY_EXPORT_DIR")
+        if not folder:
+            return
+        target = os.path.join(folder, "lich_su_tra_cuu.db")
+        temp = f"{target}.{os.uname().nodename}-{threading.get_ident()}.tmp"
+        try:
+            source, copy = self._get_conn(), sqlite3.connect(temp)
+            try:
+                source.backup(copy)
+                copy.execute("PRAGMA journal_mode=DELETE;")  # chỉ một file, không kèm -wal và -shm
+            finally:
+                copy.close()
+                source.close()
+            os.replace(temp, target)
+        except Exception as e:
+            logger.error(f"Failed to export history to {target}: {e}")
+            if os.path.exists(temp):
+                os.remove(temp)
+
     def get_history(self):
         """Toàn bộ lượt chấm điểm, mới nhất trước, kèm lời giải thích nếu còn trong cache."""
         conn = self._get_conn()
@@ -178,10 +204,14 @@ class DatabaseManager:
             conn.row_factory = sqlite3.Row
             rows = conn.execute("""
                 SELECT p.id, p.created_at, p.job, p.income, p.expense, p.debt,
-                       p.bayes_score, p.final_class, c.explanation
+                       p.bayes_score, p.final_class, c.explanation,
+                       EXISTS (
+                           SELECT 1 FROM fired_rules f WHERE f.prediction_id = p.id AND f.rule_name IN
+                           ('R19_score_lowrisk', 'R20_score_mediumrisk', 'R21_score_highrisk')
+                       ) AS current_method
                 FROM predictions p
                 LEFT JOIN llm_cache c ON c.input_hash = p.llm_cache_key
-                ORDER BY p.id DESC
+                ORDER BY p.created_at DESC, p.id DESC
             """).fetchall()
             return [dict(row) for row in rows]
         finally:

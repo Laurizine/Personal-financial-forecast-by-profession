@@ -171,9 +171,12 @@ def show_history():
         "Tổng nợ (triệu)": [(r["debt"] or 0) / 1_000_000 for r in rows],
         "Điểm": [r["bayes_score"] for r in rows],
         "Xếp loại": [ui.CLASS_LABELS.get(r["final_class"], "Không rõ") for r in rows],
+        "Cách tính": ["Mới" if r["current_method"] else "Cũ" for r in rows],
     })
     with st.container(border=True, key="history_card"):
         st.markdown(f"**{len(rows)} lượt tra cứu**, mới nhất ở trên. Chọn một dòng để đọc lại phần giải thích.")
+        if not all(r["current_method"] for r in rows):
+            st.caption("Lượt ghi Cũ được chấm bằng cách tính trước đây, điểm không so sánh được với lượt Mới.")
         money = st.column_config.NumberColumn(format="%.1f")
         event = st.dataframe(
             table,
@@ -182,7 +185,7 @@ def show_history():
             on_select="rerun",
             selection_mode="single-row",
             # Đổi key khi có lượt mới để dòng đang chọn không trỏ sang lượt khác
-            key=f"history_{rows[0]['id']}",
+            key=f"history_{len(rows)}_{rows[0]['id']}",
             column_config={
                 "Thời gian": st.column_config.DatetimeColumn(format="DD/MM/YYYY HH:mm"),
                 "Thu nhập (triệu)": money,
@@ -202,7 +205,7 @@ def show_history():
         )
         if event.selection.rows:
             row = rows[event.selection.rows[0]]
-            st.markdown(f"##### Giải thích cho lượt {row['id']}")
+            st.markdown(f"##### Giải thích cho lượt {table['Thời gian'][event.selection.rows[0]]:%d/%m/%Y %H:%M}")
             if row["explanation"]:
                 st.markdown(row["explanation"])
             else:

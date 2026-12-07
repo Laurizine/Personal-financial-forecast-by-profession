@@ -5,8 +5,11 @@ x-app: &app
   env_file:
     - path: .env
       required: false
+  environment:
+    HISTORY_EXPORT_DIR: /export
   volumes:
     - app-data:/data
+    - ./lich_su:/export  # bản sao lịch sử để mở bằng chương trình trên máy
   restart: unless-stopped
 
 services:
