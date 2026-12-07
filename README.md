@@ -118,6 +118,15 @@ python run.py train
 python run.py predict --input '{"income_monthly": 20000000, "debt_amount": 5000000, ...}'
 ```
 
+### Cách 4: Docker
+```bash
+cp .env.example .env          # rồi điền GOOGLE_API_KEY (bỏ trống vẫn chạy, chỉ thiếu phần giải thích LLM)
+docker compose up -d --build
+```
+- Giao diện web: `http://localhost:8501`
+- API (Swagger UI): `http://localhost:8000/docs`
+- Dừng: `docker compose down` (dữ liệu vẫn giữ trong volume `app-data`; thêm `-v` để xóa luôn dữ liệu)
+
 ## 🔒 Chính sách gọi LLM & Chống spam
 
 - Retry hợp lý: chỉ thử lại khi lỗi mạng (ví dụ: mất kết nối). Không thử lại với lỗi rate-limit 429/ResourceExhausted.
