@@ -64,6 +64,7 @@ def explain(payload: dict):
         "rule_conclusions": result["rule_conclusions"],
         "fired_rules": result["fired_rules"],
         "facts": result["facts"],
+        "warnings": result["warnings"],
         "explanation": result["llm_explanation"],
     }
 

@@ -2,10 +2,7 @@ FROM python:3.12-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
-    PYTHONPATH=/app \
-    STREAMLIT_SERVER_FILE_WATCHER_TYPE=none \
-    STREAMLIT_SERVER_RUN_ON_SAVE=false \
-    STREAMLIT_BROWSER_GATHER_USAGE_STATS=false
+    PYTHONPATH=/app
 
 WORKDIR /app
 COPY requirements.txt .
@@ -15,7 +12,9 @@ COPY . .
 
 # App ghi credit_scoring.db và app.log vào thư mục đang chạy,
 # nên chạy từ /data (gắn volume) để dữ liệu không mất khi tạo lại container.
-RUN useradd --create-home appuser && mkdir /data && chown appuser /data
+# Streamlit không đọc cấu hình trong /app khi chạy từ /data, nên chép vào thư mục home.
+RUN useradd --create-home appuser && mkdir /data && chown appuser /data \
+    && cp -r /app/.streamlit /home/appuser/.streamlit
 USER appuser
 WORKDIR /data
 VOLUME /data

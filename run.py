@@ -3,7 +3,7 @@ import json
 import logging
 from config.settings import DATASET_PATH
 from inference.bayesian_model import BayesianModel
-from knowledge.rules import infer_from_user_input
+from inference.reasoning_manager import ReasoningManager, build_facts
 
 def main():
     logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s")
@@ -30,10 +30,8 @@ def main():
         except Exception as e:
             raise SystemExit(f"Invalid input: {e}")
 
-        m = BayesianModel()
-        rule_result = infer_from_user_input(payload)
-        bayes_result = m.predict(rule_result["facts"]) if isinstance(rule_result, dict) else {}
-        print(json.dumps({"rules": rule_result, "bayes": bayes_result}, ensure_ascii=False))
+        facts = build_facts(payload)
+        print(json.dumps({"facts": facts, **ReasoningManager().evaluate(facts)}, ensure_ascii=False))
 
 if __name__ == "__main__":
     main()

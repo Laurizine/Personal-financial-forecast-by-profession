@@ -1,93 +1,65 @@
-def _filled_value(v):
-    if v is None:
-        return False
-    if isinstance(v, (int, float)):
-        return v != 0
-    if isinstance(v, str):
-        return v.strip() != ""
-    return True
+from app.ui_components import CLASS_LABELS, LEVEL_LABELS, MIX_LABELS
+
+INPUT, LEVEL, SCORE = "#FFFFFF", "#E6ECFB", "#1F4FD8"
+CLASS_COLORS = {"good": "#0B7A4B", "fair": "#9A5B00", "bad": "#B92C2C"}
+
+EDGES = [
+    ("income_monthly", "income_expense_ratio"),
+    ("expense_monthly", "income_expense_ratio"),
+    ("income_expense_ratio", "financial_capacity"),
+    ("income_monthly", "debt_ratio"),
+    ("debt_amount", "debt_ratio"),
+    ("debt_ratio", "debt_risk"),
+    ("late_payments_12m", "payment_behavior"),
+    ("credit_history_length_years", "credit_history_quality"),
+    ("new_credit_accounts", "newcredit_risk"),
+    ("credit_mix", "credit_mix_quality"),
+    # Chỉ 5 yếu tố này là đầu vào của mô hình tính điểm
+    ("debt_risk", "credit_score"),
+    ("credit_history_quality", "credit_score"),
+    ("credit_mix_quality", "credit_score"),
+    ("late_payments_12m", "credit_score"),
+    ("new_credit_accounts", "credit_score"),
+    ("credit_score", "overall_risk"),
+    ("overall_risk", "final_class"),
+]
+
+
+def _million(value):
+    return f"{value / 1_000_000:,.1f} triệu"
+
 
 def build_causal_dot(result):
-    facts = result.get("facts", {}) or {}
-    rc = result.get("rule_conclusions", {}) or {}
-    final_class = result.get("final_class", "") or ""
+    facts = result["facts"]
+    conclusions = result["rule_conclusions"]
+    final_class = result["final_class"]
 
-    fact_nodes = [
-        "income_monthly",
-        "expense_monthly",
-        "debt_amount",
-        "late_payments_12m",
-        "credit_history_length_years",
-        "new_credit_accounts",
-        "credit_mix",
+    nodes = {
+        "income_monthly": ("Thu nhập", _million(facts["income_monthly"]), INPUT),
+        "expense_monthly": ("Chi tiêu", _million(facts["expense_monthly"]), INPUT),
+        "debt_amount": ("Tổng nợ", _million(facts["debt_amount"]), INPUT),
+        "late_payments_12m": ("Trả chậm", f"{facts['late_payments_12m']} lần", INPUT),
+        "credit_history_length_years": ("Số năm tín dụng", f"{facts['credit_history_length_years']} năm", INPUT),
+        "new_credit_accounts": ("Tài khoản mới", str(facts["new_credit_accounts"]), INPUT),
+        "credit_mix": ("Cơ cấu đã chọn", MIX_LABELS.get(facts["credit_mix"], "Chưa rõ"), INPUT),
+        "income_expense_ratio": ("Thu nhập / chi tiêu", f"{facts['income_expense_ratio']:,.2f}", INPUT),
+        "debt_ratio": ("Nợ / thu nhập", f"{facts['debt_ratio']:,.2f}", INPUT),
+        "credit_score": ("Điểm tín dụng", str(result["bayesian"]["bayes_score"]), SCORE),
+        "final_class": ("Xếp loại", CLASS_LABELS[final_class], CLASS_COLORS[final_class]),
+    }
+    for key, (label, levels) in LEVEL_LABELS.items():
+        if key != "rule_credit_class":
+            nodes[key] = (label, levels.get(conclusions.get(key), "Chưa rõ"), LEVEL)
+
+    lines = [
+        "digraph {",
+        'rankdir=LR; bgcolor="transparent"; nodesep=0.18; ranksep=0.45;',
+        'node [shape=box, style="filled,rounded", color="#B9C2D3", fontname="Be Vietnam Pro, sans-serif", fontsize=12, margin="0.14,0.07"];',
+        'edge [color="#8C98AE", arrowsize=0.6];',
     ]
-    derived = ["income_expense_ratio", "debt_ratio"]
-    intermediate = [
-        "financial_capacity",
-        "debt_risk",
-        "payment_behavior",
-        "credit_history_quality",
-        "newcredit_risk",
-        "credit_mix_quality",
-    ]
-    end_nodes = ["overall_risk", "rule_credit_class"]
-
-    lines = []
-    lines.append("digraph {")
-    lines.append("rankdir=LR;")
-    lines.append("node [shape=box];")
-
-    for n in fact_nodes:
-        filled = _filled_value(facts.get(n))
-        if filled:
-            lines.append(f'{n} [label="{n}", style=filled, fillcolor="#FFD54F"];')
-        else:
-            lines.append(f'{n} [label="{n}"];')
-
-    for n in derived:
-        filled = _filled_value(facts.get(n))
-        if filled:
-            lines.append(f'{n} [label="{n}", style=filled, fillcolor="#FFECB3"];')
-        else:
-            lines.append(f'{n} [label="{n}"];')
-
-    for n in intermediate:
-        filled = _filled_value(rc.get(n))
-        if filled:
-            lines.append(f'{n} [label="{n}", style=filled, fillcolor="#AED581"];')
-        else:
-            lines.append(f'{n} [label="{n}"];')
-
-    for n in end_nodes:
-        filled = _filled_value(rc.get(n))
-        if filled:
-            lines.append(f'{n} [label="{n}", style=filled, fillcolor="#81C784"];')
-        else:
-            lines.append(f'{n} [label="{n}"];')
-
-    lines.append('final_class [label="final_class", shape=doubleoctagon, style=filled, fillcolor="#EF6C00"];')
-
-    lines.append("income_monthly -> income_expense_ratio;")
-    lines.append("expense_monthly -> income_expense_ratio;")
-    lines.append("income_expense_ratio -> financial_capacity;")
-
-    lines.append("debt_amount -> debt_ratio;")
-    lines.append("income_monthly -> debt_ratio;")
-    lines.append("debt_ratio -> debt_risk;")
-
-    lines.append("late_payments_12m -> payment_behavior;")
-    lines.append("credit_history_length_years -> credit_history_quality;")
-    lines.append("new_credit_accounts -> newcredit_risk;")
-    lines.append("credit_mix -> credit_mix_quality;")
-
-    lines.append("financial_capacity -> overall_risk;")
-    lines.append("debt_risk -> overall_risk;")
-    lines.append("payment_behavior -> overall_risk;")
-    lines.append("credit_history_quality -> overall_risk;")
-    lines.append("newcredit_risk -> overall_risk;")
-    lines.append("credit_mix_quality -> overall_risk;")
-
-    lines.append("overall_risk -> rule_credit_class -> final_class;")
+    for name, (label, value, color) in nodes.items():
+        font = "#16203A" if color in (INPUT, LEVEL) else "#FFFFFF"
+        lines.append(f'{name} [label="{label}\\n{value}", fillcolor="{color}", fontcolor="{font}"];')
+    lines += [f"{a} -> {b};" for a, b in EDGES]
     lines.append("}")
-
     return "\n".join(lines)

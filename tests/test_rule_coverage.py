@@ -1,9 +1,9 @@
 import pytest
-from knowledge.rule_engine import RuleEngine
+from inference.reasoning_manager import ReasoningManager
 
 @pytest.fixture
 def engine():
-    return RuleEngine()
+    return ReasoningManager()
 
 def test_rule_high_risk(engine):
     # Case: Late payments > 2 -> High risk
@@ -15,12 +15,9 @@ def test_rule_high_risk(engine):
         "new_credit_accounts": 2,
         "credit_mix": "poor"
     }
-    conclusions, fired = engine.infer(facts)
+    conclusions = engine.evaluate(facts)["rule_conclusions"]
     
-    # Expect bad credit score or high risk flag
-    # Note: Adjust assertions based on actual rules in knowledge/rules.py
-    # Assuming standard logic: many late payments = bad
-    assert conclusions.get("rule_credit_class") == "bad" or conclusions.get("risk_level") == "high"
+    assert conclusions["rule_credit_class"] == "bad"
 
 def test_rule_good_standing(engine):
     # Case: No late payments, good ratio
@@ -32,9 +29,9 @@ def test_rule_good_standing(engine):
         "new_credit_accounts": 0,
         "credit_mix": "good"
     }
-    conclusions, fired = engine.infer(facts)
+    conclusions = engine.evaluate(facts)["rule_conclusions"]
     
-    assert conclusions.get("rule_credit_class") == "good" or conclusions.get("financial_health") == "strong"
+    assert conclusions["rule_credit_class"] == "good"
 
 def test_rule_conflict_resolution(engine):
     # Case: Mixed signals
@@ -47,7 +44,7 @@ def test_rule_conflict_resolution(engine):
         "new_credit_accounts": 5,
         "credit_mix": "standard"
     }
-    conclusions, fired = engine.infer(facts)
+    conclusions = engine.evaluate(facts)["rule_conclusions"]
     
     # Usually safety rules (late payments) override income
     assert conclusions.get("rule_credit_class") in ["bad", "fair"]

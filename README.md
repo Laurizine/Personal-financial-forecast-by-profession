@@ -6,7 +6,7 @@ Hệ thống lai (Hybrid AI) kết hợp **Luật chuyên gia (Rule-based)**, **
 
 - **Giao diện (UI):** `Streamlit` (tương tác trực quan, cache thông minh, throttle)
 - **API Service:** `FastAPI` (cung cấp RESTful API hiệu năng cao)
-- **Machine Learning:** `Scikit-learn` (Gaussian Naive Bayes, Pipeline chuẩn hóa)
+- **Machine Learning:** `Scikit-learn` (BayesianRidge tính điểm từ các mức do tập luật phân loại)
 - **LLM:** `Google Gemini` (tạo giải thích tự nhiên, khuyên dùng `gemini-2.0-flash-lite`, có thể dùng `gemini-2.5-flash`)
 - **Suy diễn:** Forward-chaining Rule Engine (máy suy diễn tiến)
 
@@ -14,9 +14,10 @@ Hệ thống lai (Hybrid AI) kết hợp **Luật chuyên gia (Rule-based)**, **
 
 ```text
 ├── .streamlit/
-│   └── config.toml              # Tắt auto-rerun, ổn định UI
+│   └── config.toml              # Màu sắc, phông chữ và cấu hình Streamlit
 ├── app/
 │   ├── ui_streamlit.py          # Giao diện Web (Streamlit)
+│   ├── ui_components.py         # Các khối hiển thị: thang điểm, biểu đồ yếu tố
 │   ├── api.py                   # REST API (FastAPI)
 │   ├── controller.py            # Bộ điều khiển trung tâm (Logic chính)
 │   └── utils.py                 # Tiện ích dùng chung (nếu cần)
@@ -27,9 +28,9 @@ Hệ thống lai (Hybrid AI) kết hợp **Luật chuyên gia (Rule-based)**, **
 │   ├── rule_engine.py           # Máy suy diễn (Inference Engine)
 │   └── model_structure.md       # Mô tả cấu trúc mô hình/tri thức
 ├── inference/
-│   ├── bayesian_model.py        # Mô hình học máy (GaussianNB)
+│   ├── bayesian_model.py        # Mô hình tính điểm (BayesianRidge)
 │   ├── model.pkl                # File mô hình đã huấn luyện
-│   └── reasoning_manager.py     # (Dự phòng/khung quản lý suy luận)
+│   └── reasoning_manager.py     # Luồng suy luận chung: luật → điểm → xếp loại
 ├── llm/
 │   └── explanation_service.py   # Tích hợp Gemini (Prompting, gọi API, cache)
 ├── env/
@@ -61,6 +62,14 @@ Hệ thống lai (Hybrid AI) kết hợp **Luật chuyên gia (Rule-based)**, **
 ├── requirements.txt             # Thư viện phụ thuộc
 └── README.md                    # Tài liệu dự án
 ```
+
+## 🧮 Cách chấm điểm
+
+1. Luật R1–R18 phân mức từng yếu tố (tỷ lệ nợ: thấp < 0.3, trung bình < 0.6, còn lại là cao).
+2. BayesianRidge tính **một điểm duy nhất** từ mức nợ, lịch sử tín dụng, credit mix, số lần trả chậm và số tài khoản mới.
+3. Luật R19–R24 xếp loại theo điểm: từ 750 là `good`, từ 650 là `fair`, còn lại là `bad`.
+
+**Giới hạn:** dữ liệu huấn luyện là giả lập và nhãn được tính từ một công thức cố định, nên độ chính xác đo được không đại diện cho thực tế. Nghề nghiệp và chi tiêu chưa ảnh hưởng đến điểm. Hệ thống cảnh báo khi hồ sơ nằm ngoài phạm vi dữ liệu.
 
 ## 🛠️ Cài đặt & Cấu hình
 
@@ -131,8 +140,8 @@ docker compose up -d --build
 
 - Retry hợp lý: chỉ thử lại khi lỗi mạng (ví dụ: mất kết nối). Không thử lại với lỗi rate-limit 429/ResourceExhausted.
 - Cache nhiều tầng:
-  - UI: `st.cache_data` cho kết quả tính toán theo input.
-  - Controller: cache nội bộ `_explain_cache` cho lời giải thích LLM.
+  - UI: giữ kết quả gần nhất trong phiên làm việc.
+  - Controller: cache lời giải thích LLM trong SQLite.
   - LLM: cache instance `GenerativeModel` theo cặp `GOOGLE_API_KEY` + `GEMINI_MODEL`.
 - Throttle UI: kiểm soát tần suất gọi qua biến `LLM_MIN_INTERVAL_SEC` để tránh spam liên tiếp.
 

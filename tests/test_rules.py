@@ -1,3 +1,5 @@
+import pytest
+
 from knowledge.rule_engine import RuleEngine
 
 def test_engine_basic():
@@ -11,4 +13,16 @@ def test_engine_basic():
     }
     engine = RuleEngine()
     conclusions, fired = engine.infer(facts)
-    assert conclusions.get("overall_risk") in {"low", "medium", "high"}
+    assert conclusions["debt_risk"] == "low"
+    # Chưa có điểm thì luật không tự xếp loại
+    assert "rule_credit_class" not in conclusions
+
+
+@pytest.mark.parametrize("ratio, level", [(0.29, "low"), (0.3, "medium"), (0.59, "medium"), (0.6, "high")])
+def test_debt_thresholds(ratio, level):
+    assert RuleEngine().infer({"debt_ratio": ratio})[0]["debt_risk"] == level
+
+
+@pytest.mark.parametrize("score, cls", [(750, "good"), (749, "fair"), (650, "fair"), (649, "bad")])
+def test_class_from_score(score, cls):
+    assert RuleEngine().infer({"credit_score": score})[0]["rule_credit_class"] == cls

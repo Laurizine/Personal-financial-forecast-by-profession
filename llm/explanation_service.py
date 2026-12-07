@@ -15,6 +15,9 @@ except Exception:
 MODEL_CACHE = {}
 CONFIGURED_KEY = None
 logger = logging.getLogger(__name__)
+
+# Tăng số này khi đổi prompt để không dùng lại lời giải thích cũ trong cache
+PROMPT_VERSION = 2
  
 
 
@@ -34,6 +37,7 @@ def build_prompt(facts, rule_conclusions, bayes_output, fired_rules, final_class
         f"new_credit_accounts={facts.get('new_credit_accounts')}",
         f"credit_mix={facts.get('credit_mix')}"
     ])
+    contributions = "; ".join(f"{k}={v:+d}" for k, v in bayes_output.get("contributions", {}).items())
 
     prompt = f"""
 Hãy viết báo cáo theo đúng 7 đoạn, mỗi đoạn 3–4 câu:
@@ -50,6 +54,10 @@ Yêu cầu văn phong rõ ràng, chuyên nghiệp, lập luận tài chính mạ
 Không viết tắt, không lặp lại thông tin không cần thiết.
 
 Dữ liệu đầu vào: {compressed_facts}
+Điểm tín dụng hệ thống tính: {bayes_output.get('bayes_score')} (từ 750 là good, từ 650 là fair, còn lại là bad).
+Điểm cộng/trừ của từng yếu tố so với hồ sơ trung bình {bayes_output.get('base_score')} điểm: {contributions}
+Viết số bằng chữ số. debt_ratio là tổng nợ chia cho thu nhập tháng: {facts.get('debt_ratio') or 0:.2f} nghĩa là {(facts.get('debt_ratio') or 0) * 100:.0f}% thu nhập một tháng.
+Nghề nghiệp, thu nhập và chi tiêu không trực tiếp cộng hay trừ điểm; thu nhập chỉ ảnh hưởng qua debt_ratio. Không nêu chúng là lý do trực tiếp của xếp loại.
 """
 
     return prompt

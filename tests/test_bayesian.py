@@ -1,8 +1,8 @@
 from inference.bayesian_model import BayesianModel
 from config.settings import DATASET_PATH
 
-def test_train_and_predict():
-    m = BayesianModel()
+def test_train_and_predict(tmp_path):
+    m = BayesianModel(str(tmp_path / "model.pkl"))
     m.train(DATASET_PATH)
     out = m.predict({
         "income_monthly": 13623846,
