@@ -2,11 +2,16 @@ FROM python:3.12-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
-    PYTHONPATH=/app
+    PYTHONPATH=/app \
+    TZ=Asia/Ho_Chi_Minh
 
 WORKDIR /app
-COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+# requirements.lock khóa đúng các phiên bản đã kiểm tra. Sau khi sửa requirements.txt, tạo lại bằng:
+#   uv pip compile --python-version 3.12 --python-platform linux --no-annotate --no-header requirements.txt -o requirements.lock
+COPY requirements.lock .
+# Cache mount giữ gói đã tải giữa các lần build; chờ lâu hơn để chịu được mạng chậm.
+RUN --mount=type=cache,target=/root/.cache/pip \
+    pip install --timeout 120 --retries 10 -r requirements.lock
 
 COPY . .
 

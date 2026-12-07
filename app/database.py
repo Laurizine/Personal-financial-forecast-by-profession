@@ -171,6 +171,22 @@ class DatabaseManager:
             if conn:
                 conn.close()
 
+    def get_history(self):
+        """Toàn bộ lượt chấm điểm, mới nhất trước, kèm lời giải thích nếu còn trong cache."""
+        conn = self._get_conn()
+        try:
+            conn.row_factory = sqlite3.Row
+            rows = conn.execute("""
+                SELECT p.id, p.created_at, p.job, p.income, p.expense, p.debt,
+                       p.bayes_score, p.final_class, c.explanation
+                FROM predictions p
+                LEFT JOIN llm_cache c ON c.input_hash = p.llm_cache_key
+                ORDER BY p.id DESC
+            """).fetchall()
+            return [dict(row) for row in rows]
+        finally:
+            conn.close()
+
     def get_cached_explanation(self, input_hash):
         try:
             conn = None

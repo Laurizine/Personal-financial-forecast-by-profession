@@ -1,0 +1,57 @@
+/* Nền chấm tương tác nằm dưới toàn bộ trang (vẽ bằng ui_effects.js) */
+body { background: #F4F6FA; }
+[data-testid="stApp"], [data-testid="stHeader"] { background: transparent; }
+#fx-dots { position: fixed; inset: 0; z-index: -1; pointer-events: none; }
+
+/* Vầng sáng trên thẻ đi theo con trỏ; --mx, --my do ui_effects.js cập nhật */
+.st-key-form_card, .st-key-result_card, .st-key-detail_card { position: relative; transition: border-color .25s, box-shadow .25s; }
+.st-key-form_card::before, .st-key-result_card::before, .st-key-detail_card::before {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity .25s;
+  background: radial-gradient(340px circle at var(--mx, 50%) var(--my, 50%), rgba(31, 79, 216, .08), transparent 70%);
+}
+
+/* Nút bấm */
+[data-testid="stBaseButton-primaryFormSubmit"] { position: relative; overflow: hidden; transition: transform .15s, box-shadow .2s, background-color .2s; }
+[data-testid="stBaseButton-primaryFormSubmit"]::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .2s;
+  background: radial-gradient(120px circle at var(--mx, 50%) var(--my, 50%), rgba(255, 255, 255, .32), transparent 70%);
+}
+[data-testid="stBaseButton-primaryFormSubmit"]:active { transform: scale(.98); }
+
+/* Thang điểm: rê chuột để xem từng mức */
+.scale-track { position: relative; padding: 10px 0; margin: -10px 0; touch-action: pan-y; }
+.scale-track .scale-pin { top: 3px; }
+.scale-tip { position: absolute; bottom: calc(100% - 2px); transform: translateX(-50%); padding: .3rem .6rem; border-radius: 6px;
+             background: #16203A; color: #fff; font-size: .8125rem; white-space: nowrap; opacity: 0; pointer-events: none;
+             transition: opacity .15s; z-index: 2; font-variant-numeric: tabular-nums; }
+.scale-guide { position: absolute; top: 8px; width: 2px; height: 16px; margin-left: -1px; background: #16203A; opacity: 0; pointer-events: none; }
+.scale-track.on .scale-tip { opacity: 1; }
+.scale-track.on .scale-guide { opacity: .45; }
+
+/* Yếu tố */
+.factor { transition: opacity .2s; }
+.factor-fill { transition: filter .2s; }
+.factor-pts { transition: transform .2s; transform-origin: right center; }
+
+@media (hover: hover) {
+  .st-key-form_card:hover, .st-key-result_card:hover, .st-key-detail_card:hover { border-color: #B4C3EE; box-shadow: 0 8px 28px -16px rgba(22, 32, 58, .35); }
+  .st-key-form_card:hover::before, .st-key-result_card:hover::before, .st-key-detail_card:hover::before { opacity: 1; }
+  [data-testid="stBaseButton-primaryFormSubmit"]:hover { box-shadow: 0 8px 20px -10px rgba(31, 79, 216, .8); }
+  [data-testid="stBaseButton-primaryFormSubmit"]:hover::after { opacity: 1; }
+  .scale-track { cursor: crosshair; }
+  .factors:hover .factor:not(:hover) { opacity: .5; }
+  .factor:hover .factor-fill { filter: saturate(1.35) brightness(.95); }
+  .factor:hover .factor-pts { transform: scale(1.15); }
+}
+
+/* Khi có kết quả mới */
+@media (prefers-reduced-motion: no-preference) {
+  .scale-pin { animation: fx-pin .9s cubic-bezier(.2, .8, .2, 1); }
+  .factor-fill { animation: fx-grow .7s cubic-bezier(.2, .8, .2, 1) backwards; animation-delay: calc(var(--i, 0) * 70ms + 150ms); }
+  .factor-fill.up { transform-origin: left; }
+  .factor-fill.down { transform-origin: right; }
+  .st-key-detail_card { animation: fx-rise .5s cubic-bezier(.2, .8, .2, 1); }
+}
+@keyframes fx-pin { from { left: 0; } }
+@keyframes fx-grow { from { transform: scaleX(0); } }
+@keyframes fx-rise { from { opacity: 0; transform: translateY(14px); } }

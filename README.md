@@ -18,6 +18,7 @@ Hệ thống lai (Hybrid AI) kết hợp **Luật chuyên gia (Rule-based)**, **
 ├── app/
 │   ├── ui_streamlit.py          # Giao diện Web (Streamlit)
 │   ├── ui_components.py         # Các khối hiển thị: thang điểm, biểu đồ yếu tố
+│   ├── ui_effects.css / .js     # Hiệu ứng và tương tác chuột
 │   ├── api.py                   # REST API (FastAPI)
 │   ├── controller.py            # Bộ điều khiển trung tâm (Logic chính)
 │   └── utils.py                 # Tiện ích dùng chung (nếu cần)
@@ -134,6 +135,8 @@ docker compose up -d --build
 ```
 - Giao diện web: `http://localhost:8501`
 - API (Swagger UI): `http://localhost:8000/docs`
+- Lịch sử tra cứu: xem và tải CSV ở tab **Lịch sử tra cứu** trên web. Docker lưu lịch sử trong volume `app-data`, không ghi vào file `credit_scoring.db` của repo.
+- Log: `docker compose logs -f web`
 - Dừng: `docker compose down` (dữ liệu vẫn giữ trong volume `app-data`; thêm `-v` để xóa luôn dữ liệu)
 
 ## 🔒 Chính sách gọi LLM & Chống spam

@@ -47,3 +47,12 @@ def test_zero_income_is_rejected(app):
     submit(app, return_value="")
     assert app.error
     assert "result" not in app.session_state
+
+
+def test_search_is_recorded_in_history(app):
+    app.number_input[0].set_value(23.4)
+    submit(app, return_value="Báo cáo thử")
+    assert not app.exception
+    newest = app.dataframe[-1].value.iloc[0]
+    assert newest["Thu nhập (triệu)"] == 23.4
+    assert newest["Điểm"] == app.session_state["result"]["bayesian"]["bayes_score"]

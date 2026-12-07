@@ -9,6 +9,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if ROOT not in sys.path:
     sys.path.insert(0, ROOT)
 
+import pandas as pd
 import streamlit as st
 
 from app import ui_components as ui
@@ -156,15 +157,59 @@ def show_result(result):
             st.json(facts)
 
 
-def main():
-    st.set_page_config(page_title="Chấm điểm tín dụng", page_icon=":material/speed:", layout="wide")
-    setup_logging()
-    st.html(ui.CSS)
-    st.html(
-        '<div class="app-title">Dự báo khả năng tài chính theo ngành nghề</div>'
-        '<div class="app-sub">Ước tính điểm tín dụng và cho biết yếu tố nào đang kéo điểm lên hoặc xuống.</div>'
-    )
+def show_history():
+    rows = get_controller().db.get_history()
+    if not rows:
+        st.info("Chưa có lượt tra cứu nào. Chấm điểm một hồ sơ, lịch sử sẽ hiện ở đây.")
+        return
 
+    table = pd.DataFrame({
+        "Thời gian": pd.to_datetime([r["created_at"] for r in rows], format="ISO8601"),
+        "Nghề nghiệp": [r["job"] or "Không rõ" for r in rows],
+        "Thu nhập (triệu)": [(r["income"] or 0) / 1_000_000 for r in rows],
+        "Chi tiêu (triệu)": [(r["expense"] or 0) / 1_000_000 for r in rows],
+        "Tổng nợ (triệu)": [(r["debt"] or 0) / 1_000_000 for r in rows],
+        "Điểm": [r["bayes_score"] for r in rows],
+        "Xếp loại": [ui.CLASS_LABELS.get(r["final_class"], "Không rõ") for r in rows],
+    })
+    with st.container(border=True, key="history_card"):
+        st.markdown(f"**{len(rows)} lượt tra cứu**, mới nhất ở trên. Chọn một dòng để đọc lại phần giải thích.")
+        money = st.column_config.NumberColumn(format="%.1f")
+        event = st.dataframe(
+            table,
+            hide_index=True,
+            width="stretch",
+            on_select="rerun",
+            selection_mode="single-row",
+            # Đổi key khi có lượt mới để dòng đang chọn không trỏ sang lượt khác
+            key=f"history_{rows[0]['id']}",
+            column_config={
+                "Thời gian": st.column_config.DatetimeColumn(format="DD/MM/YYYY HH:mm"),
+                "Thu nhập (triệu)": money,
+                "Chi tiêu (triệu)": money,
+                "Tổng nợ (triệu)": money,
+                "Điểm": st.column_config.NumberColumn(format="%d"),
+            },
+        )
+        # Đặt dưới bảng vì thanh công cụ của bảng hiện lên ở góc trên bên phải khi rê chuột
+        st.download_button(
+            "Tải file CSV",
+            table.to_csv(index=False).encode("utf-8-sig"),  # có BOM để Excel đọc đúng dấu tiếng Việt
+            file_name="lich_su_tra_cuu.csv",
+            mime="text/csv",
+            icon=":material/download:",
+            on_click="ignore",
+        )
+        if event.selection.rows:
+            row = rows[event.selection.rows[0]]
+            st.markdown(f"##### Giải thích cho lượt {row['id']}")
+            if row["explanation"]:
+                st.markdown(row["explanation"])
+            else:
+                st.caption("Lượt này không có phần giải thích, thường do Gemini lỗi lúc tra cứu.")
+
+
+def show_scoring():
     form_column, result_column = st.columns([5, 7], gap="medium")
     with form_column, st.container(border=True, key="form_card"):
         payload = input_form()
@@ -177,10 +222,28 @@ def main():
             with st.container(border=True, key="result_card"):
                 st.html(ui.empty_state())
 
+
+def main():
+    st.set_page_config(page_title="Chấm điểm tín dụng", page_icon=":material/speed:", layout="wide")
+    setup_logging()
+    st.html(ui.CSS)
+    st.html(ui.EFFECTS_CSS)
+    st.html(
+        '<div class="app-title">Dự báo khả năng tài chính theo ngành nghề</div>'
+        '<div class="app-sub">Ước tính điểm tín dụng và cho biết yếu tố nào đang kéo điểm lên hoặc xuống.</div>'
+    )
+
+    scoring, history = st.tabs(["Chấm điểm", "Lịch sử tra cứu"])
+    with scoring:
+        show_scoring()
+    with history:  # chạy sau phần chấm điểm nên luôn có lượt vừa tra
+        show_history()
+
     st.caption(
         "Mô hình học từ dữ liệu giả lập, chưa được kiểm chứng trên hồ sơ thực tế. "
         "Nghề nghiệp và chi tiêu chưa được tính vào điểm."
     )
+    st.html(ui.EFFECTS_JS, unsafe_allow_javascript=True)
 
 
 main()

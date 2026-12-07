@@ -1,4 +1,6 @@
 """Các khối hiển thị của giao diện web. Chỉ dựng HTML từ số và nhãn cố định của hệ thống."""
+from pathlib import Path
+
 from inference.bayesian_model import MAX_SCORE, MIN_SCORE
 from knowledge.rules import FAIR_SCORE, GOOD_SCORE, rules
 
@@ -16,10 +18,13 @@ LEVEL_LABELS = {
     "rule_credit_class": ("Xếp loại", CLASS_LABELS),
 }
 
+EFFECTS_CSS = Path(__file__).with_name("ui_effects.css")
+EFFECTS_JS = "<script>" + Path(__file__).with_name("ui_effects.js").read_text(encoding="utf-8") + "</script>"
+
 CSS = """
 <style>
 [data-testid="stMainBlockContainer"] { max-width: 1200px; padding-top: 2.5rem; padding-bottom: 3rem; }
-.st-key-form_card, .st-key-result_card, .st-key-detail_card { background: #fff; }
+.st-key-form_card, .st-key-result_card, .st-key-detail_card, .st-key-history_card { background: #fff; }
 .app-title { font-size: 1.75rem; font-weight: 700; line-height: 1.3; letter-spacing: -.01em; text-wrap: balance; }
 .app-sub { color: #55617A; margin: .25rem 0 1rem; max-width: 65ch; }
 
@@ -77,7 +82,12 @@ def _scale(score=None):
     pin = ""
     if score is not None:
         pin = f'<div class="scale-pin" style="left:{(score - MIN_SCORE) / span * 100:.2f}%"></div>'
-    return f'<div class="scale"><div class="scale-bar">{bar}</div>{pin}<div class="scale-text">{text}</div></div>'
+    data = f'data-min="{MIN_SCORE}" data-max="{MAX_SCORE}" data-fair="{FAIR_SCORE}" data-good="{GOOD_SCORE}" data-score="{score or ""}"'
+    return (
+        f'<div class="scale"><div class="scale-track" {data}><div class="scale-bar">{bar}</div>{pin}'
+        '<div class="scale-guide"></div><div class="scale-tip"></div></div>'
+        f'<div class="scale-text">{text}</div></div>'
+    )
 
 
 def empty_state():
@@ -95,7 +105,7 @@ def score_summary(score, credit_class):
         target, name = (GOOD_SCORE, "Tốt") if score >= FAIR_SCORE else (FAIR_SCORE, "Trung bình")
         hint = f"Cần thêm {target - score} điểm để lên mức {name}."
     return (
-        f'<div class="score-head"><span class="score-num">{score}</span>'
+        f'<div class="score-head"><span class="score-num" data-score="{score}" data-tone="{credit_class}">{score}</span>'
         f'<span class="score-class tone-{credit_class}">{CLASS_LABELS[credit_class]}</span></div>'
         f'<p class="score-next">{hint}</p>{_scale(score)}'
     )
@@ -111,16 +121,16 @@ def factor_bars(contributions, facts):
     }
     largest = max(1, *(abs(v) for v in contributions.values()))
     rows = []
-    for name, points in sorted(contributions.items(), key=lambda item: -abs(item[1])):
+    for i, (name, points) in enumerate(sorted(contributions.items(), key=lambda item: -abs(item[1]))):
         label, detail = details[name]
         side = "up" if points >= 0 else "down"
         sign = "+" if points > 0 else "−" if points < 0 else ""
         rows.append(
             f'<div class="factor"><div class="factor-name">{label}<small>{detail}</small></div>'
-            f'<div class="factor-track"><div class="factor-fill {side}" style="width:{abs(points) / largest * 50:.1f}%"></div></div>'
+            f'<div class="factor-track"><div class="factor-fill {side}" style="width:{abs(points) / largest * 50:.1f}%;--i:{i}"></div></div>'
             f'<div class="factor-pts">{sign}{abs(points)}</div></div>'
         )
-    return f'<div>{"".join(rows)}</div>'
+    return f'<div class="factors">{"".join(rows)}</div>'
 
 
 def fired_rule_rows(fired_rules):
